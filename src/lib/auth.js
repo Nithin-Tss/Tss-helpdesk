@@ -14,7 +14,7 @@ export function getSession() {
     /* storage blocked: behave as signed out */
   }
   if (raw !== cache.raw) {
-    let value = null;
+    let value;
     try {
       value = raw ? JSON.parse(raw) : null;
     } catch {
