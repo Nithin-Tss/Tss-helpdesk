@@ -126,6 +126,8 @@ function TicketView({ ticketId }) {
     setInsert({ id: Date.now(), text });
   };
 
+  const clearInsert = (id) => setInsert((cur) => (cur?.id === id ? null : cur));
+
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
       <div className="min-w-0 space-y-4">
@@ -359,6 +361,7 @@ function TicketView({ ticketId }) {
                 allowImages={mode === "reply"}
                 note={mode === "note"}
                 insert={insert}
+                onInserted={clearInsert}
               >
                 {mode === "reply" && (
                   <label className="flex items-center gap-2 text-sm text-muted">

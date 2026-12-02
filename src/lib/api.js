@@ -110,7 +110,13 @@ export async function signIn({ email, password, mfaCode }) {
     res = await fetch(`${API_URL}/api/v1/auth/login/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, rememberMe: false, ...(mfaCode ? { mfaCode } : {}) }),
+      body: JSON.stringify({
+        email,
+        password,
+        rememberMe: false,
+        audience: "helpdesk",
+        ...(mfaCode ? { mfaCode } : {}),
+      }),
     });
   } catch {
     return { ok: false, error: NETWORK_ERROR };

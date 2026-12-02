@@ -83,16 +83,20 @@ export function ReplyBox({
   uploadUrl,
   allowImages = true,
   insert,
+  onInserted,
   note = false,
   children,
 }) {
   const [text, setText] = useState("");
-  // Text pushed in from the sidebar (insert = { id, text }); applied once per id while rendering
-  const [applied, setApplied] = useState(insert?.id);
-  if (insert && insert.id !== applied) {
-    setApplied(insert.id);
+  // Text pushed in from the sidebar (insert = { id, text }). Appended on mount or change, then reported
+  // back via onInserted so a remount (tab switch) can't drop it or apply it twice.
+  const lastInsert = useRef(null);
+  useEffect(() => {
+    if (!insert || note || lastInsert.current === insert.id) return;
+    lastInsert.current = insert.id;
     setText((t) => (t.trim() ? `${t.trimEnd()}\n\n${insert.text}` : insert.text));
-  }
+    onInserted?.(insert.id);
+  }, [insert, note, onInserted]);
   const [images, setImages] = useState([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
