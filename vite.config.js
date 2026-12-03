@@ -6,5 +6,5 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5174 },
-  test: { environment: "node", include: ["src/**/*.test.js"] },
+  test: { environment: "jsdom", include: ["src/**/*.test.{js,jsx}"] },
 });
