@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from "react";
 
-// Session = { token (access JWT), refresh, user }. Only support staff may hold one here (see signIn in api.js).
+// Session = { token (access JWT), user }. Only support staff may hold one here (see signIn in api.js).
+// The refresh token never reaches this code: it lives in an HttpOnly, Secure, SameSite cookie the
+// browser sends by itself to /auth/refresh/ and /auth/logout/ (see api.js).
 const KEY = "helpdesk_session";
 const EVENT = "helpdesk-session-change";
 

@@ -23,23 +23,26 @@ function browser() {
   return { window, locks };
 }
 
-// Backend stand-in that rotates refresh tokens like apps/core/tokens.py: a used refresh token
-// coming back ends the whole sign-in.
+// Backend stand-in that rotates the refresh token like apps/core/tokens.py: a used refresh token
+// coming back ends the whole sign-in. The refresh token itself never comes from the client (it's
+// an HttpOnly cookie the browser would attach by itself) -- `cookie` below stands in for that
+// shared, browser-held cookie jar, updated only once a refresh response actually lands.
 function backend() {
   let n = 1;
   let live = true;
+  let cookie = "refresh-1";
   const access = () => `access-${n}`;
   const fetch = vi.fn(async (url, init) => {
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status });
     if (url.endsWith("/api/v1/auth/refresh/")) {
       await new Promise((r) => setTimeout(r, 5)); // a real round trip, so the tabs overlap
-      const { refresh } = JSON.parse(init.body);
-      if (!live || refresh !== `refresh-${n}`) {
+      if (!live || cookie !== `refresh-${n}`) {
         live = false;
         return reply({ detail: "Session expired." }, 401);
       }
       n += 1;
-      return reply({ access: access(), refresh: `refresh-${n}` });
+      cookie = `refresh-${n}`;
+      return reply({ access: access() });
     }
     const ok = live && init.headers.Authorization === `Bearer ${access()}`;
     return ok ? reply({ ok: true }) : reply({ detail: "expired" }, 401);
@@ -65,7 +68,7 @@ describe("two admin tabs in the same browser", () => {
     vi.stubGlobal("fetch", server.fetch);
     window.localStorage.setItem(
       KEY,
-      JSON.stringify({ token: "access-1", refresh: "refresh-1", user: { email: "a@b.c" } })
+      JSON.stringify({ token: "access-1", user: { email: "a@b.c" } })
     );
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -84,7 +87,6 @@ describe("two admin tabs in the same browser", () => {
     expect(refreshCalls(server.fetch)).toBe(1);
     expect(JSON.parse(window.localStorage.getItem(KEY))).toMatchObject({
       token: "access-2",
-      refresh: "refresh-2",
     });
   });
 

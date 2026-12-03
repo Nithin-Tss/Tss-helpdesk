@@ -16,9 +16,10 @@ export function errorMessage(data, fallback) {
   return fallback;
 }
 
-// A refresh token works once, and the server ends the whole sign-in if an already-used one comes back.
-// All tabs share it (localStorage), so only one refresh may run at a time across every tab: a lock
-// shared by all tabs of this site, plus one shared attempt per tab for concurrent 401s.
+// The refresh token lives only in an HttpOnly cookie the browser sends by itself, and works once:
+// the server ends the whole sign-in if an already-used one comes back. All tabs share that cookie,
+// so only one refresh may run at a time across every tab: a lock shared by all tabs of this site,
+// plus one shared attempt per tab for concurrent 401s.
 const REFRESH_LOCK = "helpdesk-auth-refresh";
 
 function withTabLock(task) {
@@ -33,14 +34,14 @@ let refreshing = null;
 function refreshSession(expiredToken) {
   refreshing ??= withTabLock(async () => {
     const session = getSession();
-    if (!session?.refresh) return false;
-    // Another tab refreshed while this one waited (or before its request came back): use its tokens.
-    if (session.token && session.token !== expiredToken) return true;
+    if (!session?.token) return false;
+    // Another tab refreshed while this one waited (or before its request came back): use its token.
+    if (session.token !== expiredToken) return true;
     try {
       const res = await fetch(`${API_URL}/api/v1/auth/refresh/`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh: session.refresh }),
       });
       if (res.status === 401) {
         setSession(null);
@@ -48,7 +49,7 @@ function refreshSession(expiredToken) {
       }
       if (!res.ok) return false; // rate limit / server error: keep the session, fail this request only
       const tokens = await res.json();
-      setSession({ ...session, token: tokens.access, refresh: tokens.refresh ?? session.refresh });
+      setSession({ ...session, token: tokens.access });
       return true;
     } catch {
       return false;
@@ -68,14 +69,17 @@ async function send(path, { method = "GET", body, form } = {}) {
     usedToken = getSession()?.token;
     if (usedToken) headers.Authorization = `Bearer ${usedToken}`;
     if (body !== undefined) headers["Content-Type"] = "application/json";
+    // credentials: "include" so the browser attaches/accepts the refresh-token cookie on sign-in
+    // and sign-out (its Path scopes it to /api/v1/auth/, so other calls just ignore it)
     return fetch(`${API_URL}${path}`, {
       method,
       headers,
+      credentials: "include",
       body: form ?? (body !== undefined ? JSON.stringify(body) : undefined),
     });
   };
   let res = await run();
-  if (res.status === 401 && getSession()?.refresh && (await refreshSession(usedToken)))
+  if (res.status === 401 && getSession()?.token && (await refreshSession(usedToken)))
     res = await run();
   return res;
 }
@@ -109,6 +113,7 @@ export async function signIn({ email, password, mfaCode }) {
   try {
     res = await fetch(`${API_URL}/api/v1/auth/login/`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         email,
@@ -134,14 +139,15 @@ export async function signIn({ email, password, mfaCode }) {
 }
 
 export async function signOut() {
-  const refresh = getSession()?.refresh;
+  const session = getSession();
   setSession(null);
-  if (!refresh) return;
+  if (!session?.token) return;
   try {
     await fetch(`${API_URL}/api/v1/auth/logout/`, {
       method: "POST",
+      credentials: "include", // the refresh-token cookie, not just the body, tells the server which sign-in
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh }),
+      body: JSON.stringify({ refresh: session.refresh }),
     });
   } catch {
     /* already signed out locally */
