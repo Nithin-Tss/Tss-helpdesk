@@ -15,13 +15,58 @@ export const inputClass =
 
 // Carbon ink: the one filled action on a screen
 export const primaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-[5px] bg-carbon px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(20_31_82/0.3)] transition-[background-color,transform] hover:bg-carbon-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-carbon px-4 py-2 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12),0_1px_2px_rgb(20_31_82/0.3)] transition-[background-color,transform] hover:bg-carbon-deep active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50";
 
 export const secondaryButton =
-  "inline-flex items-center justify-center gap-2 rounded-[5px] border border-line-strong bg-sheet px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-muted/70 hover:bg-wash disabled:cursor-not-allowed disabled:opacity-45";
+  "inline-flex items-center justify-center gap-2 rounded-full border border-line-strong bg-sheet px-3.5 py-1.5 text-sm font-medium text-ink transition-colors hover:border-muted/70 hover:bg-wash disabled:cursor-not-allowed disabled:opacity-45";
 
 export const quietButton =
-  "inline-flex items-center gap-1.5 rounded-[5px] px-2 py-1 text-sm font-medium text-muted transition-colors hover:bg-ink/5 hover:text-ink";
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-medium text-muted transition-colors hover:bg-ink/5 hover:text-ink";
+
+// A pill-shaped dropdown chip: label + native <select>, styled as one rounded token with a trailing chevron.
+export const PillSelect = ({ label: text, icon, className = "", ...selectProps }) => (
+  <label
+    className={`group relative inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-sheet py-1.5 pl-3 pr-7 text-[13px] transition-colors hover:border-muted/60 focus-within:border-carbon focus-within:ring-2 focus-within:ring-carbon/15 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${className}`}
+  >
+    {icon && <Icon name={icon} className="h-3.5 w-3.5 shrink-0 text-muted" />}
+    {text && <span className="shrink-0 font-medium text-muted">{text}</span>}
+    <select
+      className="appearance-none bg-transparent font-semibold text-ink focus:outline-none"
+      {...selectProps}
+    />
+    <Icon
+      name="chevronDown"
+      className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-muted"
+    />
+  </label>
+);
+
+// A connected segmented control: mutually-exclusive options sharing one pill, active one filled.
+export const Segmented = ({ options, value, onChange, "aria-label": ariaLabel }) => (
+  <div
+    role="tablist"
+    aria-label={ariaLabel}
+    className="inline-flex items-center gap-0.5 rounded-full border border-line-strong bg-wash p-0.5"
+  >
+    {options.map(({ id, text, icon, tone }) => (
+      <button
+        key={id}
+        type="button"
+        role="tab"
+        aria-selected={value === id}
+        onClick={() => onChange(id)}
+        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition-colors ${
+          value === id
+            ? `bg-sheet shadow-[var(--shadow-sheet)] ${tone || "text-carbon"}`
+            : "text-muted hover:text-ink"
+        }`}
+      >
+        <Icon name={icon} className="h-3.5 w-3.5" />
+        {text}
+      </button>
+    ))}
+  </div>
+);
 
 const flat = "inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold";
 

@@ -21,10 +21,11 @@ import {
 import {
   ErrorNote,
   PadNumber,
+  PillSelect,
   PriorityBadge,
+  Segmented,
   SourceBadge,
   StatusBadge,
-  inputClass,
   primaryButton,
 } from "../components/ui.jsx";
 import Icon from "../components/Icon.jsx";
@@ -154,13 +155,11 @@ function TicketView({ ticketId }) {
                 Opened {clock(ticket.createdAt)}
               </span>
             </p>
-          </div>
-          <div className="grid gap-3 border-t border-line bg-wash px-5 py-4 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
-            {joined ? (
-              <Field name="Assigned to">
-                <select
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {joined && (
+                <PillSelect
+                  label="Assigned to"
                   aria-label="Assigned to"
-                  className={`${inputClass} w-full`}
                   disabled={busy}
                   value={ticket.assignedTo?.id || ""}
                   onChange={(e) => change({ assignedTo: e.target.value || null })}
@@ -171,31 +170,11 @@ function TicketView({ ticketId }) {
                       {a.id === me ? `${a.name} (me)` : a.name}
                     </option>
                   ))}
-                </select>
-              </Field>
-            ) : (
-              <div className="text-[12px] font-semibold text-muted">
-                Assigned to
-                <button
-                  type="button"
-                  disabled={busy || !me}
-                  onClick={() =>
-                    change({
-                      assignedTo: me,
-                      status: ticket.status === "open" ? "in_progress" : undefined,
-                    })
-                  }
-                  className={`${primaryButton} mt-1 w-full`}
-                >
-                  <Icon name="userCheck" className="h-4 w-4" />
-                  Join chat
-                </button>
-              </div>
-            )}
-            <Field name="Status">
-              <select
+                </PillSelect>
+              )}
+              <PillSelect
+                label="Status"
                 aria-label="Status"
-                className={`${inputClass} w-full`}
                 disabled={busy}
                 value={ticket.status}
                 onChange={(e) => change({ status: e.target.value })}
@@ -205,12 +184,10 @@ function TicketView({ ticketId }) {
                     {label(STATUS_LABEL, s)}
                   </option>
                 ))}
-              </select>
-            </Field>
-            <Field name="Priority">
-              <select
+              </PillSelect>
+              <PillSelect
+                label="Priority"
                 aria-label="Priority"
-                className={`${inputClass} w-full`}
                 disabled={busy}
                 value={ticket.priority}
                 onChange={(e) => change({ priority: e.target.value })}
@@ -220,12 +197,10 @@ function TicketView({ ticketId }) {
                     {label(PRIORITY_LABEL, p)}
                   </option>
                 ))}
-              </select>
-            </Field>
-            <Field name="Category">
-              <select
+              </PillSelect>
+              <PillSelect
+                label="Category"
                 aria-label="Category"
-                className={`${inputClass} w-full`}
                 disabled={busy}
                 value={ticket.category}
                 onChange={(e) => change({ category: e.target.value })}
@@ -235,8 +210,8 @@ function TicketView({ ticketId }) {
                     {label(CATEGORY_LABEL, c)}
                   </option>
                 ))}
-              </select>
-            </Field>
+              </PillSelect>
+            </div>
           </div>
           {error && (
             <div className="border-t border-line px-5 py-3 sm:px-6">
@@ -316,39 +291,39 @@ function TicketView({ ticketId }) {
           </div>
 
           {!joined ? (
-            <p className="flex items-center gap-2 border-t border-line bg-wash px-5 py-4 text-sm text-muted sm:px-6">
-              <Icon name="info" className="h-4 w-4 shrink-0" />
-              <span>
-                Use <strong className="font-semibold text-ink">Join chat</strong> above to take this
-                ticket and reply to the merchant.
-              </span>
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-wash px-5 py-4 sm:px-6">
+              <p className="flex items-center gap-2 text-sm text-muted">
+                <Icon name="info" className="h-4 w-4 shrink-0" />
+                Take this ticket to reply to the merchant.
+              </p>
+              <button
+                type="button"
+                disabled={busy || !me}
+                onClick={() =>
+                  change({
+                    assignedTo: me,
+                    status: ticket.status === "open" ? "in_progress" : undefined,
+                  })
+                }
+                className={primaryButton}
+              >
+                <Icon name="userCheck" className="h-4 w-4" />
+                Join chat
+              </button>
+            </div>
           ) : (
             <div className="border-t border-line px-5 pb-5 pt-4 sm:px-6">
-              <div role="tablist" aria-label="What you are writing" className="mb-3 flex gap-1">
-                {[
-                  ["reply", "Reply to merchant", "send"],
-                  ["note", "Office note", "lock"],
-                ].map(([id, text, icon]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    role="tab"
-                    aria-selected={mode === id}
-                    onClick={() => setMode(id)}
-                    className={`inline-flex items-center gap-2 rounded-[5px] border px-3 py-1.5 text-sm font-semibold transition-colors ${
-                      mode === id
-                        ? id === "note"
-                          ? "border-office-edge bg-office text-ink"
-                          : "border-carbon/40 bg-carbon/[0.06] text-carbon"
-                        : "border-transparent text-muted hover:text-ink"
-                    }`}
-                  >
-                    <Icon name={icon} className="h-3.5 w-3.5" />
-                    {text}
-                  </button>
-                ))}
-                <span className="ml-auto hidden self-center text-[12px] text-muted sm:block">
+              <div className="mb-3 flex flex-wrap items-center gap-3">
+                <Segmented
+                  aria-label="What you are writing"
+                  value={mode}
+                  onChange={setMode}
+                  options={[
+                    { id: "reply", text: "Reply to merchant", icon: "send", tone: "text-carbon" },
+                    { id: "note", text: "Office note", icon: "lock", tone: "text-ink" },
+                  ]}
+                />
+                <span className="hidden text-[12px] text-muted sm:block">
                   {mode === "note"
                     ? "Only support staff see office notes. The merchant is not notified."
                     : "The merchant sees this on their support page and by email."}
@@ -364,20 +339,17 @@ function TicketView({ ticketId }) {
                 onInserted={clearInsert}
               >
                 {mode === "reply" && (
-                  <label className="flex items-center gap-2 text-sm text-muted">
-                    Then mark as
-                    <select
-                      value={after}
-                      onChange={(e) => setAfter(e.target.value)}
-                      className={inputClass}
-                    >
-                      {STATUSES.map((s) => (
-                        <option key={s} value={s}>
-                          {label(STATUS_LABEL, s)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <PillSelect
+                    label="Then mark as"
+                    value={after}
+                    onChange={(e) => setAfter(e.target.value)}
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {label(STATUS_LABEL, s)}
+                      </option>
+                    ))}
+                  </PillSelect>
                 )}
               </ReplyBox>
             </div>
@@ -410,14 +382,5 @@ function TicketView({ ticketId }) {
         />
       </aside>
     </div>
-  );
-}
-
-function Field({ name, children }) {
-  return (
-    <label className="text-[12px] font-semibold text-muted">
-      {name}
-      <div className="mt-1">{children}</div>
-    </label>
   );
 }
